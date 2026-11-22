@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { ArtistModule } from './artist/artist.module.js';
+import { AlbumModule } from './album/album.module.js';
+import { TrackModule } from './track/track.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -15,6 +18,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'api',
     }),
+    ArtistModule,
+    AlbumModule,
+    TrackModule,
   ],
   controllers: [AppController],
   providers: [AppService],
