@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { Album } from '../../album/entities/album.entity.js';
 
 @Entity('artist')
 export class Artist {
@@ -10,4 +11,7 @@ export class Artist {
 
   @Column({ type: 'varchar', length: 250 })
   info: string;
+
+  @OneToMany(() => Album, (album) => album.artist)
+  albums: Album[];
 }

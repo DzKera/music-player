@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { Album } from '../../album/entities/album.entity.js';
 
 @Entity('track')
 export class Track {
@@ -10,4 +11,7 @@ export class Track {
 
   @Column({ type: 'number' })
   duration: string;
+
+  @ManyToOne(() => Album, (album) => album.tracks)
+  album: Album[];
 }
