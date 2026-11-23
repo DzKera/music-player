@@ -5,6 +5,8 @@ import {
   OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import type { Relation } from 'typeorm';
+
 import { Track } from '../../track/entities/track.entity.js';
 import { Artist } from '../../artist/entities/artist.entity.js';
 
@@ -20,8 +22,8 @@ export class Album {
   img: string;
 
   @ManyToOne(() => Artist, (artist) => artist.albums)
-  artist: Artist[];
+  artist: Relation<Artist>;
 
   @OneToMany(() => Track, (track) => track.album)
-  tracks: Track[];
+  tracks: Relation<Track[]>;
 }

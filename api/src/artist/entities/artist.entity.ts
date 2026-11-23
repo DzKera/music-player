@@ -1,5 +1,7 @@
 import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { Album } from '../../album/entities/album.entity.js';
+import type { Relation } from 'typeorm';
+
 
 @Entity('artist')
 export class Artist {
@@ -13,5 +15,5 @@ export class Artist {
   info: string;
 
   @OneToMany(() => Album, (album) => album.artist)
-  albums: Album[];
+  albums: Relation<Album[]>;
 }

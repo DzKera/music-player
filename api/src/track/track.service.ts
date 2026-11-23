@@ -1,26 +1,64 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+
+import { Track } from './entities/track.entity.js';
 import { CreateTrackDto } from './dto/create-track.dto.js';
 import { UpdateTrackDto } from './dto/update-track.dto.js';
 
 @Injectable()
 export class TrackService {
-  create(createTrackDto: CreateTrackDto) {
-    return 'This action adds a new track';
+  constructor(
+    @InjectRepository(Track)
+    private trackRepository: Repository<Track>,
+  ) {}
+
+  async create(dto: CreateTrackDto) {
+    const track = this.trackRepository.create({
+      name: dto.name,
+      duration: dto.duration,
+      album: { id: dto.albumId },
+    });
+
+    return await this.trackRepository.save(track);
   }
 
-  findAll() {
-    return `This action returns all track`;
+  async findAll() {
+    return await this.trackRepository.find({
+      relations: {
+        album: true,
+      },
+    });
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} track`;
+  async findOne(id: number) {
+    const track = await this.trackRepository.findOne({
+      where: { id },
+      relations: {
+        album: {
+          artist: true,
+        },
+      },
+    });
+
+    if (!track) throw new NotFoundException('трек не найден');
+
+    return track;
   }
 
-  update(id: number, updateTrackDto: UpdateTrackDto) {
-    return `This action updates a #${id} track`;
+  async update(id: number, dto: UpdateTrackDto) {
+    const track = await this.findOne(id);
+
+    Object.assign(track, {
+      name: dto.name ?? track.name,
+      duration: dto.duration ?? track.duration,
+    });
+
+    return await this.trackRepository.save(track);
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} track`;
+  async remove(id: number) {
+    const track = await this.findOne(id);
+    return await this.trackRepository.remove(track);
   }
 }
