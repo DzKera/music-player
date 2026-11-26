@@ -9,8 +9,20 @@ export class UsersService {
     @InjectRepository(User) private readonly users: Repository<User>,
   ) {}
 
+  findById(id: number): Promise<User | null> {
+    return this.users.findOne({ where: { id } });
+  }
+
   findByUsername(username: string): Promise<User | null> {
     return this.users.findOne({ where: { username } });
+  }
+
+  findByUsernameWithHash(username: string): Promise<User | null> {
+    return this.users
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.username = :username', { username })
+      .getOne();
   }
 
   create(data: { username: string; passwordHash: string }): Promise<User> {
