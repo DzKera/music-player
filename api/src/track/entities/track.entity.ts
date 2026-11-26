@@ -10,7 +10,7 @@ export class Track {
   @Column({ type: 'varchar', length: 60 })
   name: string;
 
-  @Column({ type: 'varchar', length: 5 })
+  @Column({ type: 'varchar', length: 15 })
   duration: string;
 
   @ManyToOne(() => Album, (album) => album.tracks)

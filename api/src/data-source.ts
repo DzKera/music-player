@@ -1,0 +1,18 @@
+import { DataSource } from 'typeorm';
+import { config } from 'dotenv';
+import { Artist } from './artist/entities/artist.entity.js';
+import { Album } from './album/entities/album.entity.js';
+import { Track } from './track/entities/track.entity.js';
+config();
+
+export default new DataSource({
+  type: 'mysql' as const,
+  host: process.env.DATABASE_HOST,
+  port: Number(process.env.DATABASE_PORT),
+  username: process.env.DATABASE_USER,
+  password: process.env.DATABASE_PASS,
+  database: process.env.DATABASE_NAME,
+  entities: [Artist, Album, Track],
+  migrations: ['src/migrations/*.ts'],
+  synchronize: false,
+});
