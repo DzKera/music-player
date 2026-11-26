@@ -1,26 +1,42 @@
-import { Injectable } from '@nestjs/common';
-import { CreateAuthDto } from './dto/create-auth.dto.js';
-import { UpdateAuthDto } from './dto/update-auth.dto.js';
+import { ConflictException, Injectable } from '@nestjs/common';
+import { argon2id, hash } from 'argon2';
+import { isUniqueViolation } from '../common/db-errors.js';
+import {
+  toUserResponse,
+  UserResponse,
+} from '../users/dto/user-response.dto.js';
+import { UsersService } from '../users/users.service.js';
+import { RegisterDto } from './dto/registor-auth.dto.js';
+
+export const ARGON_OPTIONS = {
+  type: argon2id,
+  memoryCost: 19456,
+  timeCost: 2,
+  parallelism: 1,
+} as const;
 
 @Injectable()
 export class AuthService {
-  create(createAuthDto: CreateAuthDto) {
-    return 'This action adds a new auth';
-  }
+  constructor(private readonly users: UsersService) {}
 
-  findAll() {
-    return `This action returns all auth`;
-  }
+  async register(dto: RegisterDto): Promise<UserResponse> {
+    const username = dto.username.trim().toLowerCase();
 
-  findOne(id: number) {
-    return `This action returns a #${id} auth`;
-  }
+    if (await this.users.findByUsername(username)) {
+      throw new ConflictException('Username уже занят');
+    }
 
-  update(id: number, updateAuthDto: UpdateAuthDto) {
-    return `This action updates a #${id} auth`;
-  }
+    const passwordHash = await hash(dto.password, ARGON_OPTIONS);
 
-  remove(id: number) {
-    return `This action removes a #${id} auth`;
+    try {
+      return toUserResponse(
+        await this.users.create({ username, passwordHash }),
+      );
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictException('Username уже занят');
+      }
+      throw error;
+    }
   }
 }

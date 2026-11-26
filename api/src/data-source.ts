@@ -3,6 +3,7 @@ import { config } from 'dotenv';
 import { Artist } from './artist/entities/artist.entity.js';
 import { Album } from './album/entities/album.entity.js';
 import { Track } from './track/entities/track.entity.js';
+import { User } from './users/entities/user.entity.js';
 config();
 
 export default new DataSource({
@@ -12,7 +13,7 @@ export default new DataSource({
   username: process.env.DATABASE_USER,
   password: process.env.DATABASE_PASS,
   database: process.env.DATABASE_NAME,
-  entities: [Artist, Album, Track],
+  entities: [Artist, Album, Track, User],
   migrations: ['src/migrations/*.ts'],
   synchronize: false,
 });
