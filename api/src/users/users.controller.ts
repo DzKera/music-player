@@ -1,42 +1,33 @@
-// import {
-//   Controller,
-//   Get,
-//   Post,
-//   Body,
-//   Patch,
-//   Param,
-//   Delete,
-// } from '@nestjs/common';
-// import { UsersService } from './users.service.js';
-// import { CreateUserDto } from './dto/create-user.dto.js';
-// import { UpdateUserDto } from './dto/update-user.dto.js';
+import {
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  ParseIntPipe,
+  UseGuards,
+} from '@nestjs/common';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+import { JwtAuthGuard } from '../auth/guard/jwt-auth.guard.js';
+import { toUserResponse } from './dto/user-response.dto.js';
+import { User } from './entities/user.entity.js';
+import { UsersService } from './users.service.js';
 
-// @Controller('users')
-// export class UsersController {
-//   constructor(private readonly usersService: UsersService) {}
+const MAX_INT = 2_147_483_647;
 
-//   @Post()
-//   create(@Body() createUserDto: CreateUserDto) {
-//     return this.usersService.create(createUserDto);
-//   }
+@Controller('users')
+@UseGuards(JwtAuthGuard)
+export class UsersController {
+  constructor(private readonly users: UsersService) {}
 
-//   @Get()
-//   findAll() {
-//     return this.usersService.findAll();
-//   }
+  @Get('me')
+  me(@CurrentUser() user: User) {
+    return toUserResponse(user);
+  }
 
-//   @Get(':id')
-//   findOne(@Param('id') username: string) {
-//     return this.usersService.findByUsername(username);
-//   }
-
-//   @Patch(':id')
-//   update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-//     return this.usersService.update(+id, updateUserDto);
-//   }
-
-//   @Delete(':id')
-//   remove(@Param('id') id: string) {
-//     return this.usersService.remove(+id);
-//   }
-// }
+  @Get(':id')
+  async findOne(@Param('id', ParseIntPipe) id: number) {
+    const user = id > 0 && id <= MAX_INT ? await this.users.findById(id) : null;
+    if (!user) throw new NotFoundException(`Пользователь ${id} не найден`);
+    return toUserResponse(user);
+  }
+}

@@ -7,6 +7,9 @@ import { AppService } from './app.service.js';
 import { ArtistModule } from './artist/artist.module.js';
 import { TrackModule } from './track/track.module.js';
 import CONNECTIONS from './database/db.connection.js';
+import { UsersModule } from './users/users.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import { ConfigModule } from '@nestjs/config';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -20,6 +23,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'api',
     }),
+    ConfigModule.forRoot({
+      isGlobal: true
+    }),
 
     TypeOrmModule.forRoot({
       ...CONNECTIONS,
@@ -29,6 +35,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ArtistModule,
     AlbumModule,
     TrackModule,
+    UsersModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],

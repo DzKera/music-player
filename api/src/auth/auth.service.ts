@@ -1,11 +1,17 @@
-import { ConflictException, Injectable } from '@nestjs/common';
-import { argon2id, hash } from 'argon2';
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { argon2id, hash, verify } from 'argon2';
 import { isUniqueViolation } from '../common/db-errors.js';
 import {
   toUserResponse,
   UserResponse,
 } from '../users/dto/user-response.dto.js';
 import { UsersService } from '../users/users.service.js';
+import { LoginDto } from '../users/dto/login-user.dto.js';
 import { RegisterDto } from './dto/registor-auth.dto.js';
 
 export const ARGON_OPTIONS = {
@@ -17,7 +23,12 @@ export const ARGON_OPTIONS = {
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly users: UsersService) {}
+  private dummyHash?: Promise<string>;
+
+  constructor(
+    private readonly users: UsersService,
+    private readonly jwt: JwtService,
+  ) {}
 
   async register(dto: RegisterDto): Promise<UserResponse> {
     const username = dto.username.trim().toLowerCase();
@@ -37,6 +48,36 @@ export class AuthService {
         throw new ConflictException('Username уже занят');
       }
       throw error;
+    }
+  }
+
+  async login(dto: LoginDto): Promise<{ user: UserResponse; token: string }> {
+    const username = dto.username.trim().toLowerCase();
+    const user = await this.users.findByUsernameWithHash(username);
+
+    if (!user) {
+      await this.verifySafe(await this.getDummyHash(), dto.password);
+      throw new UnauthorizedException('Неверный логин или пароль');
+    }
+
+    if (!(await this.verifySafe(user.passwordHash, dto.password))) {
+      throw new UnauthorizedException('Неверный логин или пароль');
+    }
+
+    const token = await this.jwt.signAsync({ sub: String(user.id) });
+    return { user: toUserResponse(user), token };
+  }
+
+  private getDummyHash(): Promise<string> {
+    this.dummyHash ??= hash('dummy-password-for-timing', ARGON_OPTIONS);
+    return this.dummyHash;
+  }
+
+  private async verifySafe(passwordHash: string, password: string) {
+    try {
+      return await verify(passwordHash, password);
+    } catch {
+      return false;
     }
   }
 }
