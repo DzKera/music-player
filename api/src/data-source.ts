@@ -4,6 +4,8 @@ import { Artist } from './artist/entities/artist.entity.js';
 import { Album } from './album/entities/album.entity.js';
 import { Track } from './track/entities/track.entity.js';
 import { User } from './users/entities/user.entity.js';
+import { Auth } from './auth/entities/auth.entity.js';
+import { TrackHistory } from './track-history/entities/track-history.entity.js';
 config();
 
 export default new DataSource({
@@ -13,7 +15,7 @@ export default new DataSource({
   username: process.env.DATABASE_USER,
   password: process.env.DATABASE_PASS,
   database: process.env.DATABASE_NAME,
-  entities: [Artist, Album, Track, User],
+  entities: [Artist, Album, Track, User, Auth, TrackHistory],
   migrations: ['src/migrations/*.ts'],
   synchronize: false,
 });
