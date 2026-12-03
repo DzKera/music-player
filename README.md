@@ -42,4 +42,4 @@ API_URL=http://localhost:8000/api
 
 pnpm run dev
 
-Приложение будет доступно по адресу http://localhost:3000.
+Приложение будет доступно по адресу http://localhost:3000
