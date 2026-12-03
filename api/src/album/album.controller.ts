@@ -6,6 +6,8 @@ import {
   Patch,
   Param,
   Delete,
+  ParseIntPipe,
+  Query,
 } from '@nestjs/common';
 import { AlbumService } from './album.service.js';
 import { CreateAlbumDto } from './dto/create-album.dto.js';
@@ -56,14 +58,23 @@ export class AlbumController {
     return this.albumService.create(dto, file);
   }
 
+  // import { ..., ParseIntPipe, Query } from '@nestjs/common';
+
   @Get()
-  findAll() {
-    return this.albumService.findAll();
+  findAll(
+    @Query('artistId', new ParseIntPipe({ optional: true })) artistId?: number,
+  ) {
+    return this.albumService.findAll(artistId);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.albumService.findOne(+id);
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.albumService.findOne(id);
+  }
+
+  @Get(':id/tracks')
+  findTracks(@Param('id', ParseIntPipe) id: number) {
+    return this.albumService.findTracks(id);
   }
 
   @Patch(':id')

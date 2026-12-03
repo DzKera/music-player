@@ -13,6 +13,9 @@ export class Track {
   @Column({ type: 'varchar', length: 15 })
   duration: string;
 
+  @Column({ type: 'int' })
+  number: number;
+
   @ManyToOne(() => Album, (album) => album.tracks)
   album: Relation<Album>;
 }

@@ -21,6 +21,9 @@ export class Album {
   @Column({ type: 'varchar', length: 250 })
   img: string;
 
+  @Column({ type: 'int', nullable: true })
+  year: number | null;
+
   @ManyToOne(() => Artist, (artist) => artist.albums)
   artist: Relation<Artist>;
 

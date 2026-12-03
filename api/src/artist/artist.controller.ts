@@ -1,15 +1,32 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  ParseIntPipe,
+  UseInterceptors,
+  UploadedFile,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ArtistService } from './artist.service.js';
 import { CreateArtistDto } from './dto/create-artist.dto.js';
 import { UpdateArtistDto } from './dto/update-artist.dto.js';
+import { imageUpload } from '../common/image-upload.js';
 
 @Controller('artist')
 export class ArtistController {
   constructor(private readonly artistService: ArtistService) {}
 
   @Post()
-  create(@Body() createArtistDto: CreateArtistDto) {
-    return this.artistService.create(createArtistDto);
+  @UseInterceptors(FileInterceptor('photo', imageUpload()))
+  create(
+    @Body() dto: CreateArtistDto,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    return this.artistService.create(dto, file);
   }
 
   @Get()
@@ -18,17 +35,22 @@ export class ArtistController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.artistService.findOne(+id);
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.artistService.findOne(id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateArtistDto: UpdateArtistDto) {
-    return this.artistService.update(+id, updateArtistDto);
+  @UseInterceptors(FileInterceptor('photo', imageUpload()))
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateArtistDto,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    return this.artistService.update(id, dto, file);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.artistService.remove(+id);
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.artistService.remove(id);
   }
 }

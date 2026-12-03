@@ -12,14 +12,18 @@ export class ArtistService {
     private artistRepository: Repository<Artist>,
   ) {}
 
-  async create(createArtistDto: CreateArtistDto) {
-    const artist = this.artistRepository.create(createArtistDto);
+  async create(dto: CreateArtistDto, file?: Express.Multer.File) {
+    const artist = this.artistRepository.create({
+      ...dto,
+      photo: file ? `/uploads/${file.filename}` : null,
+    });
     return await this.artistRepository.save(artist);
   }
 
   async findAll() {
     return await this.artistRepository.find({
       relations: { albums: true },
+      order: { name: 'ASC', albums: { year: 'ASC' } },
     });
   }
 
@@ -27,18 +31,16 @@ export class ArtistService {
     const artist = await this.artistRepository.findOne({
       where: { id },
       relations: { albums: true },
+      order: { albums: { year: 'ASC' } },
     });
-
-    if (!artist) {
-      throw new NotFoundException('Артист не найден');
-    }
+    if (!artist) throw new NotFoundException('Артист не найден');
     return artist;
   }
 
-  async update(id: number, updateArtistDto: UpdateArtistDto) {
+  async update(id: number, dto: UpdateArtistDto, file?: Express.Multer.File) {
     const artist = await this.findOne(id);
-    Object.assign(artist, updateArtistDto);
-
+    Object.assign(artist, dto);
+    if (file) artist.photo = `/uploads/${file.filename}`;
     return await this.artistRepository.save(artist);
   }
 

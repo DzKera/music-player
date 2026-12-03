@@ -2,11 +2,13 @@ import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { Album } from '../../album/entities/album.entity.js';
 import type { Relation } from 'typeorm';
 
-
 @Entity('artist')
 export class Artist {
   @PrimaryGeneratedColumn()
   id: number;
+
+  @Column({ type: 'varchar', length: 250, nullable: true })
+  photo: string | null;
 
   @Column({ type: 'varchar', length: 60 })
   name: string;
