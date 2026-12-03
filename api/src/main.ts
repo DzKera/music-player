@@ -20,7 +20,7 @@ async function bootstrap() {
   );
 
   app.useStaticAssets(join(process.cwd(), 'uploads'), {
-    prefix: '/uploads/',
+    prefix: '/api/uploads/',
   });
 
   await app.listen(process.env.PORT ?? 8000);
