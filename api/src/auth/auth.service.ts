@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { argon2id, hash, verify } from 'argon2';
+
 import { isUniqueViolation } from '../common/db-errors.js';
 import {
   toUserResponse,
@@ -40,23 +41,29 @@ export class AuthService {
     const passwordHash = await hash(dto.password, ARGON_OPTIONS);
 
     try {
-      return toUserResponse(
-        await this.users.create({ username, passwordHash }),
-      );
+      const user = await this.users.create({
+        username,
+        passwordHash,
+      });
+
+      return toUserResponse(user);
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new ConflictException('Username уже занят');
       }
+
       throw error;
     }
   }
 
   async login(dto: LoginDto): Promise<{ user: UserResponse; token: string }> {
     const username = dto.username.trim().toLowerCase();
+
     const user = await this.users.findByUsernameWithHash(username);
 
     if (!user) {
       await this.verifySafe(await this.getDummyHash(), dto.password);
+
       throw new UnauthorizedException('Неверный логин или пароль');
     }
 
@@ -64,16 +71,26 @@ export class AuthService {
       throw new UnauthorizedException('Неверный логин или пароль');
     }
 
-    const token = await this.jwt.signAsync({ sub: String(user.id) });
-    return { user: toUserResponse(user), token };
+    const token = await this.jwt.signAsync({
+      sub: String(user.id),
+    });
+
+    return {
+      user: toUserResponse(user),
+      token,
+    };
   }
 
   private getDummyHash(): Promise<string> {
     this.dummyHash ??= hash('dummy-password-for-timing', ARGON_OPTIONS);
+
     return this.dummyHash;
   }
 
-  private async verifySafe(passwordHash: string, password: string) {
+  private async verifySafe(
+    passwordHash: string,
+    password: string,
+  ): Promise<boolean> {
     try {
       return await verify(passwordHash, password);
     } catch {

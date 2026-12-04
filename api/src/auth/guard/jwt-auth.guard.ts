@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+
 import { UsersService } from '../../users/users.service.js';
 import type { AuthenticatedRequest } from '../decorators/current-user.decorator.js';
 
@@ -23,10 +24,15 @@ export class JwtAuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const token = this.extractToken(request.headers.authorization);
-    if (!token) throw new UnauthorizedException();
+
+    const token = this.readCookie(request.headers.cookie, 'access_token');
+
+    if (!token) {
+      throw new UnauthorizedException();
+    }
 
     let payload: JwtPayload;
+
     try {
       payload = await this.jwt.verifyAsync<JwtPayload>(token, {
         secret: this.config.getOrThrow<string>('JWT_SECRET'),
@@ -38,24 +44,44 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
-    if (typeof payload.sub !== 'string') throw new UnauthorizedException();
+    if (typeof payload.sub !== 'string') {
+      throw new UnauthorizedException();
+    }
+
     const userId = Number(payload.sub);
+
     if (!Number.isSafeInteger(userId) || userId <= 0) {
       throw new UnauthorizedException();
     }
 
     const user = await this.users.findById(userId);
-    if (!user) throw new UnauthorizedException();
+
+    if (!user) {
+      throw new UnauthorizedException();
+    }
 
     request.user = user;
+
     return true;
   }
 
-  private extractToken(header?: string): string | undefined {
-    const [scheme, token, ...rest] = header?.split(' ') ?? [];
-    if (scheme?.toLowerCase() !== 'bearer' || !token || rest.length) {
+  private readCookie(
+    header: string | undefined,
+    name: string,
+  ): string | undefined {
+    const item = header
+      ?.split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(`${name}=`));
+
+    if (!item) {
       return undefined;
     }
-    return token;
+
+    try {
+      return decodeURIComponent(item.slice(name.length + 1));
+    } catch {
+      return undefined;
+    }
   }
 }
