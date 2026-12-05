@@ -13,10 +13,19 @@ export class TrackService {
     private trackRepository: Repository<Track>,
   ) {}
 
-  async create(dto: CreateTrackDto) {
+  async create(dto: CreateTrackDto, audio?: string) {
+    const lastTrack = await this.trackRepository.findOne({
+      where: { album: { id: dto.albumId } },
+      order: { number: 'DESC' },
+    });
+
+    const number = lastTrack ? lastTrack.number + 1 : 1;
+
     const track = this.trackRepository.create({
       name: dto.name,
       duration: dto.duration,
+      audio: audio ?? null,
+      number,
       album: { id: dto.albumId },
     });
 

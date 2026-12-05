@@ -10,6 +10,9 @@ export class Track {
   @Column({ type: 'varchar', length: 60 })
   name: string;
 
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  audio: string | null;
+
   @Column({ type: 'varchar', length: 15 })
   duration: string;
 

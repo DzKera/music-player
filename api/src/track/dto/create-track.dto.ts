@@ -1,4 +1,12 @@
-import { IsInt, IsNotEmpty, IsString, Matches, MaxLength, Min } from 'class-validator';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsString,
+  Matches,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class CreateTrackDto {
   @IsString({ message: 'Название должно быть строкой' })
@@ -14,5 +22,6 @@ export class CreateTrackDto {
 
   @IsInt({ message: 'ID альбома должен быть числом' })
   @Min(1, { message: 'ID альбома должен быть больше 0' })
+  @Type(() => Number)
   albumId: number;
 }
