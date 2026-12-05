@@ -1,6 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+
+import { User } from '../users/entities/user.entity.js';
 import { Track } from '../track/entities/track.entity.js';
 import { TrackHistory } from './entities/track-history.entity.js';
 
@@ -8,16 +11,45 @@ import { TrackHistory } from './entities/track-history.entity.js';
 export class TrackHistoryService {
   constructor(
     @InjectRepository(TrackHistory)
-    private readonly history: Repository<TrackHistory>,
+    private readonly historyRepository: Repository<TrackHistory>,
+
     @InjectRepository(Track)
-    private readonly tracks: Repository<Track>,
+    private readonly trackRepository: Repository<Track>,
   ) {}
 
-  async create(userId: number, trackId: number): Promise<TrackHistory> {
-    if (!(await this.tracks.existsBy({ id: trackId }))) {
-      throw new NotFoundException(`Трек ${trackId} не найден`);
+  async create(user: User, trackId: number) {
+    const track = await this.trackRepository.findOne({
+      where: { id: trackId },
+    });
+
+    if (!track) {
+      throw new NotFoundException('Композиция не найдена');
     }
 
-      return await this.history.save(this.history.create({ userId, trackId }));
+    const history = this.historyRepository.create({
+      userId: user.id,
+      trackId,
+    });
+
+    return this.historyRepository.save(history);
+  }
+
+  findMine(user: User) {
+    return this.historyRepository.find({
+      where: {
+        userId: user.id,
+      },
+      relations: {
+        track: {
+          album: {
+            artist: true,
+          },
+        },
+      },
+      order: {
+        datetime: 'DESC',
+        id: 'DESC',
+      },
+    });
   }
 }

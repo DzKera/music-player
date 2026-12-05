@@ -1,14 +1,15 @@
 'use client';
-import { Breadcrumb, Table, Typography } from 'antd';
+import { Breadcrumb, Button, Table, Typography } from 'antd';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { Status } from '@/src/components/Status';
 import { formatDuration, type Track } from '../../../lib/types';
 import { useCatalog } from '@/src/store/catalog';
+import { api } from '@/src/lib/api';
 
 export default function TracksPage() {
-  const { albumId } = useParams<{ albumId: string }>();
+  const { id: albumId } = useParams<{ id: string }>();
   const album = useCatalog((s) => s.album);
   const tracks = useCatalog((s) => s.tracks);
   const loadAlbum = useCatalog((s) => s.loadAlbum);
@@ -20,6 +21,14 @@ export default function TracksPage() {
   }, [albumId, loadAlbum, loadTracks]);
 
   const a = album.key === albumId && album.status === 'success' ? album.data : null;
+
+  const handleListen = async (trackId: number) => {
+    try {
+      await api.post('/track-history', { trackId });
+    } catch (error) {
+      console.error('Не удалось сохранить прослушивание', error);
+    }
+  };
 
   return (
     <>
@@ -60,6 +69,15 @@ export default function TracksPage() {
               dataSource={data}
               pagination={false}
               columns={[
+                {
+                  title: 'Действие',
+                  width: 120,
+                  render: (_, track) => (
+                    <Button type="primary" onClick={() => handleListen(track.id)}>
+                      Слушать
+                    </Button>
+                  ),
+                },
                 { title: '№', dataIndex: 'number', width: 80 },
                 { title: 'Название', dataIndex: 'name' },
                 {

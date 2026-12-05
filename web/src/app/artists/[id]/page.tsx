@@ -8,7 +8,7 @@ import { Status } from '@/src/components/Status';
 import { useCatalog } from '@/src/store/catalog';
 
 export default function AlbumsPage() {
-  const { artistId } = useParams<{ artistId: string }>();
+  const { id: artistId } = useParams<{ id: string }>();
   const artist = useCatalog((s) => s.artist);
   const albums = useCatalog((s) => s.albums);
   const loadArtist = useCatalog((s) => s.loadArtist);

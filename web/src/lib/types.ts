@@ -23,5 +23,19 @@ export interface User {
   username: string;
 }
 
+export interface TrackHistory {
+  id: number;
+  track: {
+    id: number;
+    name: string;
+    album?: {
+      name: string;
+      artist?: {
+        name: string;
+      };
+    };
+  };
+  datetime: string;
+}
 export const formatDuration = (sec: number) =>
   `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
