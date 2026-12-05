@@ -15,7 +15,8 @@ export interface Track {
   id: number;
   number: number;
   name: string;
-  duration: number;
+  duration: string;
+  audio: string | null;
 }
 
 export interface User {
@@ -37,5 +38,4 @@ export interface TrackHistory {
   };
   datetime: string;
 }
-export const formatDuration = (sec: number) =>
-  `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+export const formatDuration = (duration: string) => duration;
