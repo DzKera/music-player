@@ -62,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Typography.Text style={{ color: '#fff' }}>{user?.username}</Typography.Text>
 
               <Button type="link">
-                <Link href="/history">История прослушиваний</Link>
+                <Link href="/track-history">История прослушиваний</Link>
               </Button>
             </>
           )}
