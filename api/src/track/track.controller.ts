@@ -6,6 +6,7 @@ import {
   Patch,
   Param,
   Delete,
+  BadRequestException,
 } from '@nestjs/common';
 import { TrackService } from './track.service.js';
 import { CreateTrackDto } from './dto/create-track.dto.js';
@@ -13,8 +14,8 @@ import { UpdateTrackDto } from './dto/update-track.dto.js';
 import { UseInterceptors, UploadedFile } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
-import { extname, join } from 'path';
-import { mkdirSync } from 'fs';
+import { extname } from 'path';
+import { randomUUID } from 'crypto';
 @Controller('track')
 export class TrackController {
   constructor(private readonly trackService: TrackService) {}
@@ -23,25 +24,36 @@ export class TrackController {
   @UseInterceptors(
     FileInterceptor('audio', {
       storage: diskStorage({
-        destination: (req, file, callback) => {
-          const folder = join(process.cwd(), 'uploads', 'tracks');
-          mkdirSync(folder, { recursive: true });
-          callback(null, folder);
-        },
-        filename: (req, file, callback) => {
-          const filename = `${Date.now()}-${Math.round(Math.random() * 1e9)}${extname(file.originalname)}`;
+        destination: './uploads',
+        filename: (_req, file, callback) => {
+          const filename = `${randomUUID()}${extname(file.originalname)}`;
           callback(null, filename);
         },
       }),
+      fileFilter: (_req, file, callback) => {
+        const isMp3 =
+          file.mimetype === 'audio/mpeg' &&
+          extname(file.originalname).toLowerCase() === '.mp3';
+
+        if (!isMp3) {
+          return callback(
+            new BadRequestException('Разрешены только MP3-файлы'),
+            false,
+          );
+        }
+
+        callback(null, true);
+      },
+      limits: {
+        fileSize: 20 * 1024 * 1024,
+      },
     }),
   )
   create(
-    @Body() createTrackDto: CreateTrackDto,
+    @Body() dto: CreateTrackDto,
     @UploadedFile() file?: Express.Multer.File,
   ) {
-    const audio = file ? `/uploads/tracks/${file.filename}` : undefined;
-
-    return this.trackService.create(createTrackDto, audio);
+    return this.trackService.create(dto, file);
   }
 
   @Get()

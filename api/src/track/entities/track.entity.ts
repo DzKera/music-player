@@ -21,4 +21,18 @@ export class Track {
 
   @ManyToOne(() => Album, (album) => album.tracks)
   album: Relation<Album>;
+
+  @Column({
+    type: 'varchar',
+    length: 500,
+    nullable: true,
+  })
+  youtubeUrl: string | null;
+
+  @Column({
+    type: 'varchar',
+    length: 500,
+    nullable: true,
+  })
+  audioUrl: string | null;
 }
