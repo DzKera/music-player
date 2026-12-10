@@ -8,10 +8,12 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 
 import { UsersService } from '../../users/users.service.js';
+import { SessionsService } from '../session.service.js';
 import type { AuthenticatedRequest } from '../decorators/current-user.decorator.js';
 
 interface JwtPayload {
   sub?: unknown;
+  sid?: unknown;
 }
 
 @Injectable()
@@ -20,6 +22,7 @@ export class JwtAuthGuard implements CanActivate {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly users: UsersService,
+    private readonly sessions: SessionsService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -44,13 +47,18 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
-    if (typeof payload.sub !== 'string') {
+    if (typeof payload.sub !== 'string' || typeof payload.sid !== 'string') {
       throw new UnauthorizedException();
     }
 
     const userId = Number(payload.sub);
 
     if (!Number.isSafeInteger(userId) || userId <= 0) {
+      throw new UnauthorizedException();
+    }
+    const session = await this.sessions.find(payload.sid, userId);
+
+    if (!session) {
       throw new UnauthorizedException();
     }
 
@@ -61,6 +69,7 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     request.user = user;
+    request.session = session;
 
     return true;
   }
