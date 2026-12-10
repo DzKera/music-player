@@ -1,14 +1,18 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from '../users/users.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { Session } from './entities/session.entity.js';
 import { JwtAuthGuard } from './guard/jwt-auth.guard.js';
+import { SessionsService } from './session.service.js';
 
 @Module({
   imports: [
     UsersModule,
+    TypeOrmModule.forFeature([Session]),
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -17,13 +21,13 @@ import { JwtAuthGuard } from './guard/jwt-auth.guard.js';
           algorithm: 'HS256',
           issuer: config.getOrThrow<string>('JWT_ISSUER'),
           audience: config.getOrThrow<string>('JWT_AUDIENCE'),
-          expiresIn: config.getOrThrow<number>('JWT_EXPIRES_IN_SECONDS'),
+          expiresIn: Number(config.getOrThrow('JWT_EXPIRES_IN_SECONDS')),
         },
       }),
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthGuard],
-  exports: [JwtAuthGuard, JwtModule, UsersModule],
+  providers: [AuthService, JwtAuthGuard, SessionsService],
+  exports: [JwtAuthGuard, JwtModule, UsersModule, SessionsService],
 })
 export class AuthModule {}
