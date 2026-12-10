@@ -8,96 +8,85 @@ import {
   Delete,
   ParseIntPipe,
   Query,
+  UseInterceptors,
+  UploadedFile,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+
 import { AlbumService } from './album.service.js';
 import { CreateAlbumDto } from './dto/create-album.dto.js';
 import { UpdateAlbumDto } from './dto/update-album.dto.js';
+import { imageUpload } from '../common/image-upload.js';
 import {
-  UseInterceptors,
-  UploadedFile,
-  BadRequestException,
-} from '@nestjs/common';
-
-import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
-import { randomUUID } from 'crypto';
+  AdminOnly,
+  Authenticated,
+  OptionalAuth,
+} from '../auth/decorators/roles.decorator.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+import type { User } from '../users/entities/user.entity.js';
 
 @Controller('album')
 export class AlbumController {
   constructor(private readonly albumService: AlbumService) {}
 
   @Post()
-  @UseInterceptors(
-    FileInterceptor('img', {
-      storage: diskStorage({
-        destination: './uploads',
-        filename: (req, file, callback) => {
-          callback(null, randomUUID() + extname(file.originalname));
-        },
-      }),
-      fileFilter: (req, file, callback) => {
-        if (!file.mimetype.startsWith('image/')) {
-          return callback(
-            new BadRequestException('Можно загружать только изображения'),
-            false,
-          );
-        }
-
-        callback(null, true);
-      },
-      limits: {
-        fileSize: 5 * 1024 * 1024,
-      },
-    }),
-  )
+  @Authenticated()
+  @UseInterceptors(FileInterceptor('img', imageUpload()))
   create(
     @Body() dto: CreateAlbumDto,
     @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() user: User,
   ) {
-    return this.albumService.create(dto, file);
+    return this.albumService.create(dto, file, user);
   }
 
-  // import { ..., ParseIntPipe, Query } from '@nestjs/common';
-
   @Get()
+  @OptionalAuth()
   findAll(
     @Query('artistId', new ParseIntPipe({ optional: true })) artistId?: number,
+    @CurrentUser() user?: User,
   ) {
-    return this.albumService.findAll(artistId);
+    return this.albumService.findAll(artistId, user);
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.albumService.findOne(id);
+  @OptionalAuth()
+  findOne(@Param('id', ParseIntPipe) id: number, @CurrentUser() user?: User) {
+    return this.albumService.findOne(id, user);
   }
 
   @Get(':id/tracks')
-  findTracks(@Param('id', ParseIntPipe) id: number) {
-    return this.albumService.findTracks(id);
+  @OptionalAuth()
+  findTracks(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user?: User,
+  ) {
+    return this.albumService.findTracks(id, user);
+  }
+
+  @Post(':id/publish')
+  @AdminOnly()
+  @HttpCode(HttpStatus.OK)
+  publish(@Param('id', ParseIntPipe) id: number) {
+    return this.albumService.publish(id);
   }
 
   @Patch(':id')
-  @UseInterceptors(
-    FileInterceptor('img', {
-      storage: diskStorage({
-        destination: './uploads',
-        filename: (req, file, callback) => {
-          callback(null, randomUUID() + extname(file.originalname));
-        },
-      }),
-    }),
-  )
+  @AdminOnly()
+  @UseInterceptors(FileInterceptor('img', imageUpload()))
   update(
-    @Param('id') id: string,
-    @Body() UpdateAlbumDto: UpdateAlbumDto,
-    @UploadedFile() file: Express.Multer.File,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateAlbumDto,
+    @UploadedFile() file?: Express.Multer.File,
   ) {
-    return this.albumService.update(+id, UpdateAlbumDto, file);
+    return this.albumService.update(id, dto, file);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.albumService.remove(+id);
+  @AdminOnly()
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.albumService.remove(id);
   }
 }

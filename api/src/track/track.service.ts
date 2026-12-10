@@ -6,6 +6,10 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { parseFile } from 'music-metadata';
+
+import { Album } from '../album/entities/album.entity.js';
+import { isAdmin, visibleAlbum, visibleTrack } from '../common/visibility.js';
+import type { User } from '../users/entities/user.entity.js';
 import { Track } from './entities/track.entity.js';
 import { CreateTrackDto } from './dto/create-track.dto.js';
 import { UpdateTrackDto } from './dto/update-track.dto.js';
@@ -15,9 +19,24 @@ export class TrackService {
   constructor(
     @InjectRepository(Track)
     private trackRepository: Repository<Track>,
+    @InjectRepository(Album)
+    private albumRepository: Repository<Album>,
   ) {}
 
-  async create(dto: CreateTrackDto, file?: Express.Multer.File) {
+  async create(
+    dto: CreateTrackDto,
+    file: Express.Multer.File | undefined,
+    user: User,
+  ) {
+    const albumExists = await this.albumRepository.existsBy(
+      isAdmin(user)
+        ? { id: dto.albumId }
+        : { id: dto.albumId, ...visibleAlbum() },
+    );
+    if (!albumExists) {
+      throw new NotFoundException('Альбом не найден или ещё не опубликован');
+    }
+
     let duration = dto.duration;
 
     if (!duration && file) {
@@ -51,36 +70,32 @@ export class TrackService {
       audio: file ? `/uploads/${file.filename}` : null,
       number,
       album: { id: dto.albumId },
+      isPublished: false,
     });
 
     return await this.trackRepository.save(track);
   }
 
-  async findAll() {
+  async findAll(user?: User) {
     return await this.trackRepository.find({
-      relations: {
-        album: true,
-      },
+      where: isAdmin(user) ? {} : visibleTrack(),
+      relations: { album: true },
     });
   }
 
-  async findOne(id: number) {
+  async findOne(id: number, user?: User) {
     const track = await this.trackRepository.findOne({
-      where: { id },
-      relations: {
-        album: {
-          artist: true,
-        },
-      },
+      where: isAdmin(user) ? { id } : { id, ...visibleTrack() },
+      relations: { album: { artist: true } },
     });
 
-    if (!track) throw new NotFoundException('трек не найден');
+    if (!track) throw new NotFoundException('Композиция не найдена');
 
     return track;
   }
 
   async update(id: number, dto: UpdateTrackDto) {
-    const track = await this.findOne(id);
+    const track = await this.findExisting(id);
 
     Object.assign(track, {
       name: dto.name ?? track.name,
@@ -90,8 +105,21 @@ export class TrackService {
     return await this.trackRepository.save(track);
   }
 
+  async publish(id: number) {
+    const track = await this.findExisting(id);
+    track.isPublished = true;
+    return await this.trackRepository.save(track);
+  }
+
   async remove(id: number) {
-    const track = await this.findOne(id);
-    return await this.trackRepository.remove(track);
+    await this.findExisting(id);
+    await this.trackRepository.delete({ id });
+    return { id };
+  }
+
+  private async findExisting(id: number) {
+    const track = await this.trackRepository.findOneBy({ id });
+    if (!track) throw new NotFoundException('Композиция не найдена');
+    return track;
   }
 }
