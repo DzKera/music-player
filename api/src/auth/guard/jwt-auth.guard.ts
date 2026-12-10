@@ -8,7 +8,9 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 
 import { UsersService } from '../../users/users.service.js';
+import type { User } from '../../users/entities/user.entity.js';
 import { SessionsService } from '../session.service.js';
+import type { Session } from '../entities/session.entity.js';
 import type { AuthenticatedRequest } from '../decorators/current-user.decorator.js';
 
 interface JwtPayload {
@@ -27,11 +29,25 @@ export class JwtAuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const auth = await this.authenticate(request);
 
+    if (!auth) {
+      throw new UnauthorizedException();
+    }
+
+    request.user = auth.user;
+    request.session = auth.session;
+
+    return true;
+  }
+
+  protected async authenticate(
+    request: AuthenticatedRequest,
+  ): Promise<{ user: User; session: Session } | null> {
     const token = this.readCookie(request.headers.cookie, 'access_token');
 
     if (!token) {
-      throw new UnauthorizedException();
+      return null;
     }
 
     let payload: JwtPayload;
@@ -44,34 +60,32 @@ export class JwtAuthGuard implements CanActivate {
         audience: this.config.getOrThrow<string>('JWT_AUDIENCE'),
       });
     } catch {
-      throw new UnauthorizedException();
+      return null;
     }
 
     if (typeof payload.sub !== 'string' || typeof payload.sid !== 'string') {
-      throw new UnauthorizedException();
+      return null;
     }
 
     const userId = Number(payload.sub);
 
     if (!Number.isSafeInteger(userId) || userId <= 0) {
-      throw new UnauthorizedException();
+      return null;
     }
+
     const session = await this.sessions.find(payload.sid, userId);
 
     if (!session) {
-      throw new UnauthorizedException();
+      return null;
     }
 
     const user = await this.users.findById(userId);
 
     if (!user) {
-      throw new UnauthorizedException();
+      return null;
     }
 
-    request.user = user;
-    request.session = session;
-
-    return true;
+    return { user, session };
   }
 
   private readCookie(

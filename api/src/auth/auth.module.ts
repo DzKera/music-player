@@ -7,6 +7,8 @@ import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { Session } from './entities/session.entity.js';
 import { JwtAuthGuard } from './guard/jwt-auth.guard.js';
+import { OptionalJwtAuthGuard } from './guard/optional-jwt-auth.guard.js';
+import { RolesGuard } from './guard/roles.guard.js';
 import { SessionsService } from './session.service.js';
 
 @Module({
@@ -27,7 +29,20 @@ import { SessionsService } from './session.service.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthGuard, SessionsService],
-  exports: [JwtAuthGuard, JwtModule, UsersModule, SessionsService],
+  providers: [
+    AuthService,
+    JwtAuthGuard,
+    OptionalJwtAuthGuard,
+    RolesGuard,
+    SessionsService,
+  ],
+  exports: [
+    JwtAuthGuard,
+    OptionalJwtAuthGuard,
+    RolesGuard,
+    JwtModule,
+    UsersModule,
+    SessionsService,
+  ],
 })
 export class AuthModule {}

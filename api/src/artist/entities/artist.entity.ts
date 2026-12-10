@@ -16,6 +16,9 @@ export class Artist {
   @Column({ type: 'varchar', length: 250 })
   info: string;
 
+  @Column({ type: 'boolean', default: false })
+  isPublished: boolean;
+
   @OneToMany(() => Album, (album) => album.artist)
   albums: Relation<Album[]>;
 }
