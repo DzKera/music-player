@@ -23,9 +23,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isLoggingOut = useAuth((s) => s.isLoggingOut);
 
   const compactCatalog = usePreferences((s) => s.compactCatalog);
-
   const hydrated = usePreferences((s) => s.hydrated);
-
   const setCompactCatalog = usePreferences((s) => s.setCompactCatalog);
 
   useEffect(() => {
@@ -36,9 +34,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const handleLogout = async () => {
     try {
       await logout();
-
       message.success('Вы вышли из аккаунта');
-
       router.replace('/');
     } catch (error) {
       message.error(getApiError(error));
@@ -73,7 +69,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <Space size={8}>
             <Typography.Text style={{ color: '#fff' }}>Компактный каталог</Typography.Text>
-
             <Switch
               size="small"
               checked={compactCatalog}
@@ -98,7 +93,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           {status === 'authenticated' && (
             <>
-              <Typography.Text style={{ color: '#fff' }}>{user?.username}</Typography.Text>
+              <Typography.Text style={{ color: '#fff' }}>
+                {user?.username}
+                {user?.role === 'admin' && ' · администратор'}
+              </Typography.Text>
 
               <Button type="link">
                 <Link href="/track-history">История прослушиваний</Link>

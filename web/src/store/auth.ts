@@ -31,22 +31,12 @@ export const useAuth = create<AuthState>((set, get) => ({
 
     try {
       const { data } = await api.get<User>('/auth/me');
-
-      set({
-        status: 'authenticated',
-        user: data,
-      });
+      set({ status: 'authenticated', user: data });
     } catch (error: any) {
       if (error?.response?.status === 401) {
-        set({
-          status: 'guest',
-          user: null,
-        });
+        set({ status: 'guest', user: null });
       } else {
-        set({
-          status: 'server_error',
-          user: null,
-        });
+        set({ status: 'server_error', user: null });
       }
     }
   },
@@ -59,17 +49,11 @@ export const useAuth = create<AuthState>((set, get) => ({
 
     const user = 'user' in data ? data.user : data;
 
-    set({
-      status: 'authenticated',
-      user,
-    });
+    set({ status: 'authenticated', user });
   },
 
   register: async (username, password) => {
-    await api.post('/auth/register', {
-      username,
-      password,
-    });
+    await api.post('/auth/register', { username, password });
   },
 
   logout: async () => {
@@ -79,13 +63,11 @@ export const useAuth = create<AuthState>((set, get) => ({
 
     try {
       await api.post('/auth/logout');
-
-      set({
-        status: 'guest',
-        user: null,
-      });
+      set({ status: 'guest', user: null });
     } finally {
       set({ isLoggingOut: false });
     }
   },
 }));
+
+export const useIsAdmin = () => useAuth((s) => s.user?.role === 'admin');

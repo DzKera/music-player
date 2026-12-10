@@ -1,31 +1,31 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
-  ParseIntPipe,
-  Query,
-  UseInterceptors,
-  UploadedFile,
+  Get,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 
-import { AlbumService } from './album.service.js';
-import { CreateAlbumDto } from './dto/create-album.dto.js';
-import { UpdateAlbumDto } from './dto/update-album.dto.js';
-import { imageUpload } from '../common/image-upload.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import {
   AdminOnly,
   Authenticated,
   OptionalAuth,
-} from '../auth/decorators/roles.decorator.js';
-import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+} from '../auth/decorators/roles.js';
+import { imageUpload } from '../common/image-upload.js';
 import type { User } from '../users/entities/user.entity.js';
+import { AlbumService } from './album.service.js';
+import { CreateAlbumDto } from './dto/create-album.dto.js';
+import { UpdateAlbumDto } from './dto/update-album.dto.js';
 
 @Controller('album')
 export class AlbumController {

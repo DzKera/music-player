@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Form, Input, InputNumber, message, Modal, Upload } from 'antd';
+import { Alert, Button, Form, Input, InputNumber, message, Modal, Upload } from 'antd';
 import type { UploadFile } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 
-import { api } from '@/src/lib/api';
-import axios from 'axios';
+import { api, getApiError } from '@/src/lib/api';
+import { createdNotice } from '@/src/lib/catalog';
+import { useIsAdmin } from '@/src/store/auth';
 
 interface TrackFormValues {
   name: string;
@@ -24,13 +25,15 @@ export function TrackForm({ albumId, onSuccess }: TrackFormProps) {
   const [open, setOpen] = useState(false);
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const isAdmin = useIsAdmin();
 
   const handleSubmit = async (values: TrackFormValues) => {
     try {
       setLoading(true);
+      setError('');
 
       const formData = new FormData();
-
       formData.append('name', values.name);
       formData.append('albumId', albumId);
 
@@ -43,27 +46,28 @@ export function TrackForm({ albumId, onSuccess }: TrackFormProps) {
       }
 
       const file = fileList[0]?.originFileObj;
-
       if (file) {
         formData.append('audio', file);
       }
 
       await api.post('/track', formData);
 
-      message.success('Композиция добавлена');
+      message.success(createdNotice(isAdmin, 'Композиция'), 6);
 
       form.resetFields();
       setFileList([]);
       setOpen(false);
       onSuccess();
-    } catch {
-      message.error('Не удалось добавить композицию');
+    } catch (e) {
+      setError(getApiError(e));
     } finally {
       setLoading(false);
     }
   };
+
   const handleCancel = () => {
     setOpen(false);
+    setError('');
     form.resetFields();
     setFileList([]);
   };
@@ -81,6 +85,8 @@ export function TrackForm({ albumId, onSuccess }: TrackFormProps) {
         footer={null}
         destroyOnHidden
       >
+        {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
+
         <Form form={form} layout="vertical" onFinish={handleSubmit}>
           <Form.Item
             name="name"
@@ -93,12 +99,7 @@ export function TrackForm({ albumId, onSuccess }: TrackFormProps) {
           <Form.Item
             name="duration"
             label="Длительность"
-            rules={[
-              {
-                pattern: /^\d{1,2}:[0-5]\d$/,
-                message: 'Формат: 3:10',
-              },
-            ]}
+            rules={[{ pattern: /^\d{1,2}:[0-5]\d$/, message: 'Формат: 3:10' }]}
           >
             <Input placeholder="3:10 (необязательно)" />
           </Form.Item>
@@ -120,7 +121,7 @@ export function TrackForm({ albumId, onSuccess }: TrackFormProps) {
           </Form.Item>
 
           <Button type="primary" htmlType="submit" loading={loading} block>
-            Добавить композицию
+            {isAdmin ? 'Добавить композицию' : 'Отправить на модерацию'}
           </Button>
         </Form>
       </Modal>

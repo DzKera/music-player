@@ -1,33 +1,33 @@
 import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Patch,
-  Param,
-  Delete,
   BadRequestException,
-  ParseIntPipe,
+  Body,
+  Controller,
+  Delete,
+  Get,
   HttpCode,
   HttpStatus,
-  UseInterceptors,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
   UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { randomUUID } from 'crypto';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
-import { randomUUID } from 'crypto';
 
-import { TrackService } from './track.service.js';
-import { CreateTrackDto } from './dto/create-track.dto.js';
-import { UpdateTrackDto } from './dto/update-track.dto.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import {
   AdminOnly,
   Authenticated,
   OptionalAuth,
-} from '../auth/decorators/roles.decorator.js';
-import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+} from '../auth/decorators/roles.js';
 import type { User } from '../users/entities/user.entity.js';
+import { CreateTrackDto } from './dto/create-track.dto.js';
+import { UpdateTrackDto } from './dto/update-track.dto.js';
+import { TrackService } from './track.service.js';
 
 @Controller('track')
 export class TrackController {

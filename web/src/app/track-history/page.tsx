@@ -33,18 +33,11 @@ export default function TrackHistoryPage() {
 
       try {
         const { data } = await api.get<TrackHistory[]>('/track-history');
-
-        if (active) {
-          setHistory(data);
-        }
+        if (active) setHistory(data);
       } catch (requestError) {
-        if (active) {
-          setError(getApiError(requestError));
-        }
+        if (active) setError(getApiError(requestError));
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     };
 
@@ -55,11 +48,7 @@ export default function TrackHistoryPage() {
     };
   }, [status, router]);
 
-  if (status === 'checking') {
-    return <Spin size="large" />;
-  }
-
-  if (status === 'guest') {
+  if (status === 'checking' || status === 'guest') {
     return <Spin size="large" />;
   }
 
@@ -87,21 +76,30 @@ export default function TrackHistoryPage() {
 
       <List
         dataSource={history}
-        locale={{
-          emptyText: 'История пока пуста',
-        }}
-        renderItem={(item) => (
-          <List.Item>
-            <List.Item.Meta
-              title={item.track.name}
-              description={item.track.album?.artist?.name ?? 'Неизвестный исполнитель'}
-            />
-
-            <Typography.Text type="secondary">
-              {new Date(item.datetime).toLocaleString('ru-RU')}
-            </Typography.Text>
-          </List.Item>
-        )}
+        locale={{ emptyText: 'История пока пуста' }}
+        renderItem={(item) =>
+          item.track ? (
+            <List.Item>
+              <List.Item.Meta
+                title={item.track.name}
+                description={item.track.album?.artist?.name ?? 'Неизвестный исполнитель'}
+              />
+              <Typography.Text type="secondary">
+                {new Date(item.datetime).toLocaleString('ru-RU')}
+              </Typography.Text>
+            </List.Item>
+          ) : (
+            <List.Item>
+              <List.Item.Meta
+                title={<Typography.Text type="secondary">Композиция недоступна</Typography.Text>}
+                description="Она снята с публикации или ещё не прошла модерацию."
+              />
+              <Typography.Text type="secondary">
+                {new Date(item.datetime).toLocaleString('ru-RU')}
+              </Typography.Text>
+            </List.Item>
+          )
+        }
       />
     </Card>
   );

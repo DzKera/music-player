@@ -4,7 +4,7 @@ import type { UserRole } from '../../users/entities/user.entity.js';
 import { JwtAuthGuard } from '../guard/jwt-auth.guard.js';
 import { OptionalJwtAuthGuard } from '../guard/optional-jwt-auth.guard.js';
 import { RolesGuard } from '../guard/roles.guard.js';
-import { ROLES_KEY } from './roles.decorator.js';
+import { ROLES_KEY } from './roles.const.js';
 
 export { ROLES_KEY };
 
