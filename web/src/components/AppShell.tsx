@@ -3,19 +3,47 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { useEffect } from 'react';
-import { Button, Layout, Space, Typography } from 'antd';
+import { useRouter } from 'next/navigation';
+
+import { Button, Layout, message, Space, Switch, Typography } from 'antd';
+
+import { getApiError } from '../lib/api';
 import { useAuth } from '../store/auth';
+import { usePreferences } from '../store/prefences';
 
 const { Header, Content } = Layout;
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const status = useAuth((state) => state.status);
-  const user = useAuth((state) => state.user);
-  const checkSession = useAuth((state) => state.checkSession);
+  const router = useRouter();
+
+  const status = useAuth((s) => s.status);
+  const user = useAuth((s) => s.user);
+  const checkSession = useAuth((s) => s.checkSession);
+  const logout = useAuth((s) => s.logout);
+  const isLoggingOut = useAuth((s) => s.isLoggingOut);
+
+  const compactCatalog = usePreferences((s) => s.compactCatalog);
+
+  const hydrated = usePreferences((s) => s.hydrated);
+
+  const setCompactCatalog = usePreferences((s) => s.setCompactCatalog);
 
   useEffect(() => {
-    checkSession();
+    void checkSession();
+    void usePreferences.persist.rehydrate();
   }, [checkSession]);
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+
+      message.success('Вы вышли из аккаунта');
+
+      router.replace('/');
+    } catch (error) {
+      message.error(getApiError(error));
+    }
+  };
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -24,8 +52,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: 16,
+          minHeight: 64,
+          height: 'auto',
+          padding: '12px 24px',
+          flexWrap: 'wrap',
           background: '#001529',
-          padding: '0 40px',
         }}
       >
         <Typography.Title level={4} style={{ color: '#fff', margin: 0 }}>
@@ -34,19 +66,26 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
         </Typography.Title>
 
-        <Space size="middle">
-          <Button type="link" style={{ color: '#fff' }}>
-            <Link href="/" style={{ color: 'inherit' }}>
-              Главная
-            </Link>
-          </Button>
+        <Space size="middle" wrap>
+          <Link href="/" style={{ color: '#fff' }}>
+            Главная
+          </Link>
 
-          {status !== 'authenticated' && (
+          <Space size={8}>
+            <Typography.Text style={{ color: '#fff' }}>Компактный каталог</Typography.Text>
+
+            <Switch
+              size="small"
+              checked={compactCatalog}
+              disabled={!hydrated}
+              onChange={setCompactCatalog}
+            />
+          </Space>
+
+          {status === 'guest' && (
             <>
-              <Button type="link" style={{ color: '#fff' }}>
-                <Link href="/login" style={{ color: 'inherit' }}>
-                  Войти
-                </Link>
+              <Button type="link">
+                <Link href="/login">Войти</Link>
               </Button>
 
               <Button type="primary">
@@ -64,12 +103,28 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Button type="link">
                 <Link href="/track-history">История прослушиваний</Link>
               </Button>
+
+              <Button
+                danger
+                ghost
+                loading={isLoggingOut}
+                disabled={isLoggingOut}
+                onClick={handleLogout}
+              >
+                Выйти
+              </Button>
             </>
+          )}
+
+          {status === 'server_error' && (
+            <Typography.Text style={{ color: '#ffccc7' }}>
+              Не удалось проверить сессию
+            </Typography.Text>
           )}
         </Space>
       </Header>
 
-      <Content style={{ padding: '24px 40px' }}>{children}</Content>
+      <Content style={{ padding: '24px' }}>{children}</Content>
     </Layout>
   );
 }

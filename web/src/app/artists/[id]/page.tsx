@@ -1,22 +1,30 @@
 'use client';
+
 import { Breadcrumb, List, Typography } from 'antd';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect } from 'react';
-import { GRID, ItemCard } from '../../../components/ItemCard';
+
+import { GRID, COMPACT_GRID, ItemCard } from '../../../components/ItemCard';
+
 import { Status } from '@/src/components/Status';
 import { useCatalog } from '@/src/store/catalog';
+import { usePreferences } from '@/src/store/prefences';
 
 export default function AlbumsPage() {
   const { id: artistId } = useParams<{ id: string }>();
+
   const artist = useCatalog((s) => s.artist);
   const albums = useCatalog((s) => s.albums);
+
   const loadArtist = useCatalog((s) => s.loadArtist);
   const loadAlbums = useCatalog((s) => s.loadAlbums);
 
+  const compactCatalog = usePreferences((s) => s.compactCatalog);
+
   useEffect(() => {
-    loadArtist(artistId);
-    loadAlbums(artistId);
+    void loadArtist(artistId);
+    void loadAlbums(artistId);
   }, [artistId, loadArtist, loadAlbums]);
 
   const name = artist.key === artistId && artist.status === 'success' ? artist.data?.name : '…';
@@ -24,12 +32,19 @@ export default function AlbumsPage() {
   return (
     <>
       <Breadcrumb
-        items={[{ title: <Link href="/">Исполнители</Link> }, { title: name }]}
+        items={[
+          {
+            title: <Link href="/">Исполнители</Link>,
+          },
+          {
+            title: name,
+          },
+        ]}
         style={{ marginBottom: 16 }}
       />
 
       <Status req={artist} reqKey={artistId} onRetry={() => loadArtist(artistId)} quietLoading>
-        {(a) => <Typography.Title level={2}>{a.name}</Typography.Title>}
+        {(data) => <Typography.Title level={2}>{data.name}</Typography.Title>}
       </Status>
 
       <Status
@@ -40,15 +55,22 @@ export default function AlbumsPage() {
       >
         {(data) => (
           <List
-            grid={GRID}
+            grid={compactCatalog ? COMPACT_GRID : GRID}
             dataSource={data}
-            renderItem={(al) => (
-              <List.Item key={al.id}>
-                <Link href={`/albums/${al.id}`}>
+            renderItem={(album) => (
+              <List.Item key={album.id}>
+                <Link
+                  href={`/albums/${album.id}`}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                  }}
+                >
                   <ItemCard
-                    image={al.img}
-                    title={al.name}
-                    subtitle={al.year ? String(al.year) : ''}
+                    image={album.img}
+                    title={album.name}
+                    subtitle={album.year ? String(album.year) : ''}
+                    compact={compactCatalog}
                   />
                 </Link>
               </List.Item>
