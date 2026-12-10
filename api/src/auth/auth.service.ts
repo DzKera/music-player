@@ -42,6 +42,7 @@ export class AuthService {
       const user = await this.users.create({
         username,
         passwordHash,
+        role: 'user',
       });
 
       return toUserResponse(user);

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { User } from './entities/user.entity.js';
+import { User, type UserRole } from './entities/user.entity.js';
 
 @Injectable()
 export class UsersService {
@@ -25,7 +25,11 @@ export class UsersService {
       .getOne();
   }
 
-  create(data: { username: string; passwordHash: string }): Promise<User> {
+  create(data: {
+    username: string;
+    passwordHash: string;
+    role: UserRole;
+  }): Promise<User> {
     return this.users.save(this.users.create(data));
   }
 }
