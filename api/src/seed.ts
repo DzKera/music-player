@@ -9,16 +9,22 @@ import { Album } from './album/entities/album.entity.js';
 import { Artist } from './artist/entities/artist.entity.js';
 import { Track } from './track/entities/track.entity.js';
 import { TrackHistory } from './track-history/entities/track-history.entity.js';
-import { User } from './users/entities/user.entity.js';
+import { User, type UserRole } from './users/entities/user.entity.js';
 
 export const SEED_USERNAME = 'student';
+export const SEED_ADMIN_USERNAME = 'admin';
 
 const SEED_IDS = {
   artist: 9001,
+  artistHidden: 9002,
   album: 9001,
+  albumHidden: 9002,
   trackFirst: 9001,
   trackSecond: 9002,
+  trackInHiddenAlbum: 9003,
+  trackHidden: 9004,
   user: 9001,
+  admin: 9002,
   history: 9001,
 } as const;
 
@@ -52,12 +58,12 @@ function assertTrainingDatabase(): void {
   }
 }
 
-function readPassword(): string {
-  const password = process.env.SEED_USER_PASSWORD;
+function readPassword(envName: string, whose: string): string {
+  const password = process.env[envName];
 
   if (!password || password.length < 8 || password.length > 128) {
     throw new Error(
-      'Отказ: в .env задайте SEED_USER_PASSWORD — пароль учебного пользователя (от 8 до 128 символов).',
+      `Отказ: в .env задайте ${envName} — пароль ${whose} (от 8 до 128 символов).`,
     );
   }
 
@@ -91,77 +97,175 @@ function ensureImages(): void {
 const log = (created: boolean, what: string) =>
   console.log(`${created ? '  создано     ' : '  уже есть    '} ${what}`);
 
+/**
+ * Создаёт пользователя, только если такого логина ещё нет.
+ * Существующему пользователю не меняются ни пароль, ни роль:
+ * повторный запуск не повышает права.
+ */
+async function ensureUser(
+  manager: EntityManager,
+  options: {
+    username: string;
+    role: UserRole;
+    preferredId: number;
+    passwordEnv: string;
+    whose: string;
+  },
+): Promise<number> {
+  const existing = await manager.findOne(User, {
+    where: { username: options.username },
+  });
+
+  if (existing) {
+    log(
+      false,
+      `пользователь «${options.username}» #${existing.id}, роль ${existing.role} (пароль и роль не меняются)`,
+    );
+    return existing.id;
+  }
+
+  const passwordHash = await hash(
+    readPassword(options.passwordEnv, options.whose),
+    ARGON_OPTIONS,
+  );
+  const idTaken = await manager.existsBy(User, { id: options.preferredId });
+
+  const result = await manager.insert(User, {
+    ...(idTaken ? {} : { id: options.preferredId }),
+    username: options.username,
+    passwordHash,
+    role: options.role,
+  });
+
+  const id = Number(result.identifiers[0].id);
+  log(true, `пользователь «${options.username}» #${id}, роль ${options.role}`);
+  return id;
+}
+
 async function seed(manager: EntityManager): Promise<void> {
-  const artistExists = await manager.existsBy(Artist, { id: SEED_IDS.artist });
-  if (!artistExists) {
-    await manager.insert(Artist, {
+  // Набор нарочно смешанный, чтобы проверить отбор:
+  //  - исполнитель 9001, альбом 9001, композиции 9001–9002 — опубликованы;
+  //  - альбом 9002 скрыт, а его композиция 9003 опубликована —
+  //    в каталоге её нет из-за альбома;
+  //  - композиция 9004 скрыта в опубликованном альбоме;
+  //  - исполнитель 9002 ждёт модерации.
+  const artists = [
+    {
       id: SEED_IDS.artist,
       name: 'Учебный исполнитель',
       info: 'Исполнитель создан программой начальных данных для проверки каталога.',
       photo: ARTIST_PHOTO,
-    });
-  }
-  log(!artistExists, `исполнитель #${SEED_IDS.artist}`);
+      isPublished: true,
+    },
+    {
+      id: SEED_IDS.artistHidden,
+      name: 'Исполнитель на модерации',
+      info: 'Не опубликован: виден только администратору.',
+      photo: null,
+      isPublished: false,
+    },
+  ];
 
-  const albumExists = await manager.existsBy(Album, { id: SEED_IDS.album });
-  if (!albumExists) {
-    await manager.insert(Album, {
+  for (const artist of artists) {
+    const exists = await manager.existsBy(Artist, { id: artist.id });
+    if (!exists) await manager.insert(Artist, artist);
+    log(
+      !exists,
+      `исполнитель #${artist.id} (${artist.isPublished ? 'опубликован' : 'не опубликован'})`,
+    );
+  }
+
+  const albums = [
+    {
       id: SEED_IDS.album,
       name: 'Учебный альбом',
-      img: ALBUM_COVER,
       year: 2024,
-      artist: { id: SEED_IDS.artist },
-    });
+      isPublished: true,
+    },
+    {
+      id: SEED_IDS.albumHidden,
+      name: 'Альбом на модерации',
+      year: 2025,
+      isPublished: false,
+    },
+  ];
+
+  for (const album of albums) {
+    const exists = await manager.existsBy(Album, { id: album.id });
+    if (!exists) {
+      await manager.insert(Album, {
+        ...album,
+        img: ALBUM_COVER,
+        artist: { id: SEED_IDS.artist },
+      });
+    }
+    log(
+      !exists,
+      `альбом #${album.id} (${album.isPublished ? 'опубликован' : 'не опубликован'})`,
+    );
   }
-  log(!albumExists, `альбом #${SEED_IDS.album}`);
 
   const tracks = [
     {
       id: SEED_IDS.trackFirst,
+      albumId: SEED_IDS.album,
       number: 1,
       name: 'Первая песня',
       duration: '3:15',
+      isPublished: true,
     },
     {
       id: SEED_IDS.trackSecond,
+      albumId: SEED_IDS.album,
       number: 2,
       name: 'Вторая песня',
       duration: '2:48',
+      isPublished: true,
+    },
+    {
+      id: SEED_IDS.trackHidden,
+      albumId: SEED_IDS.album,
+      number: 3,
+      name: 'Песня на модерации',
+      duration: '4:02',
+      isPublished: false,
+    },
+    {
+      id: SEED_IDS.trackInHiddenAlbum,
+      albumId: SEED_IDS.albumHidden,
+      number: 1,
+      name: 'Опубликована, но альбом скрыт',
+      duration: '3:30',
+      isPublished: true,
     },
   ];
 
-  for (const track of tracks) {
+  for (const { albumId, ...track } of tracks) {
     const exists = await manager.existsBy(Track, { id: track.id });
     if (!exists) {
-      await manager.insert(Track, { ...track, album: { id: SEED_IDS.album } });
+      await manager.insert(Track, { ...track, album: { id: albumId } });
     }
-    log(!exists, `композиция #${track.id} (№${track.number})`);
+    log(
+      !exists,
+      `композиция #${track.id} (№${track.number}, ${track.isPublished ? 'опубликована' : 'не опубликована'})`,
+    );
   }
 
-  let userId: number;
-  const existingUser = await manager.findOne(User, {
-    where: { username: SEED_USERNAME },
+  const userId = await ensureUser(manager, {
+    username: SEED_USERNAME,
+    role: 'user',
+    preferredId: SEED_IDS.user,
+    passwordEnv: 'SEED_USER_PASSWORD',
+    whose: 'учебного пользователя',
   });
 
-  if (existingUser) {
-    userId = existingUser.id;
-    log(
-      false,
-      `пользователь «${SEED_USERNAME}» #${userId} (пароль не меняется)`,
-    );
-  } else {
-    const passwordHash = await hash(readPassword(), ARGON_OPTIONS);
-    const idTaken = await manager.existsBy(User, { id: SEED_IDS.user });
-
-    const result = await manager.insert(User, {
-      ...(idTaken ? {} : { id: SEED_IDS.user }),
-      username: SEED_USERNAME,
-      passwordHash,
-    });
-
-    userId = Number(result.identifiers[0].id);
-    log(true, `пользователь «${SEED_USERNAME}» #${userId}`);
-  }
+  await ensureUser(manager, {
+    username: SEED_ADMIN_USERNAME,
+    role: 'admin',
+    preferredId: SEED_IDS.admin,
+    passwordEnv: 'SEED_ADMIN_PASSWORD',
+    whose: 'учебного администратора',
+  });
 
   const historyExists = await manager.existsBy(TrackHistory, {
     id: SEED_IDS.history,

@@ -27,6 +27,9 @@ export class Album {
   @ManyToOne(() => Artist, (artist) => artist.albums)
   artist: Relation<Artist>;
 
+  @Column({ type: 'boolean', default: false })
+  isPublished: boolean;
+
   @OneToMany(() => Track, (track) => track.album)
   tracks: Relation<Track[]>;
 }

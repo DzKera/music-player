@@ -19,20 +19,15 @@ export class Track {
   @Column({ type: 'int' })
   number: number;
 
+  @Column({ type: 'boolean', default: false })
+  isPublished: boolean;
+
   @ManyToOne(() => Album, (album) => album.tracks)
   album: Relation<Album>;
 
-  @Column({
-    type: 'varchar',
-    length: 500,
-    nullable: true,
-  })
+  @Column({ type: 'varchar', length: 500, nullable: true })
   youtubeUrl: string | null;
 
-  @Column({
-    type: 'varchar',
-    length: 500,
-    nullable: true,
-  })
+  @Column({ type: 'varchar', length: 500, nullable: true })
   audioUrl: string | null;
 }
