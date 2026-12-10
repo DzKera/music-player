@@ -5,18 +5,26 @@ import type { User } from '../lib/types';
 
 type AuthStatus = 'checking' | 'authenticated' | 'guest' | 'server_error';
 
+interface LoginResponse {
+  user: User;
+  token?: string;
+}
+
 interface AuthState {
   status: AuthStatus;
   user: User | null;
+  isLoggingOut: boolean;
 
   checkSession: () => Promise<void>;
   login: (username: string, password: string) => Promise<void>;
   register: (username: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
-export const useAuth = create<AuthState>((set) => ({
+export const useAuth = create<AuthState>((set, get) => ({
   status: 'checking',
   user: null,
+  isLoggingOut: false,
 
   checkSession: async () => {
     set({ status: 'checking' });
@@ -44,14 +52,16 @@ export const useAuth = create<AuthState>((set) => ({
   },
 
   login: async (username, password) => {
-    const { data } = await api.post<User>('/auth/login', {
+    const { data } = await api.post<User | LoginResponse>('/auth/login', {
       username,
       password,
     });
 
+    const user = 'user' in data ? data.user : data;
+
     set({
       status: 'authenticated',
-      user: data,
+      user,
     });
   },
 
@@ -60,5 +70,22 @@ export const useAuth = create<AuthState>((set) => ({
       username,
       password,
     });
+  },
+
+  logout: async () => {
+    if (get().isLoggingOut) return;
+
+    set({ isLoggingOut: true });
+
+    try {
+      await api.post('/auth/logout');
+
+      set({
+        status: 'guest',
+        user: null,
+      });
+    } finally {
+      set({ isLoggingOut: false });
+    }
   },
 }));
